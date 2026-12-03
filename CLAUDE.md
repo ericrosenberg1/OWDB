@@ -7,7 +7,11 @@
 - SQLite in production and in dev, PostgreSQL only in CI
 - Deploy and host details live in private ops docs. If a `CLAUDE.local.md`
   exists next to this file, read it for machine-specific notes.
-- Sentry error monitoring via sentry-sdk[django]. Since 2026-10-08 `sentry_sdk.init` uses
+- Sentry error monitoring via sentry-sdk[django], capped `<3`. The unpinned `>=` let the Docker
+  build pull 3.0.2 on 2026-12-02, which rejects `send_default_pii` and `profiles_sample_rate` at
+  init and failed `collectstatic`. A move to 3.x replaces them with `data_collection`
+  (cookies, headers, query params, and bodies default to collected, so set each off on
+  purpose) and `profile_session_sample_rate`, and the transport subclass needs a recheck. Since 2026-10-08 `sentry_sdk.init` uses
   `LoggedHttpTransport` (`owdb_django/sentry_transport.py`, ported from FreelancerDashboard).
   It logs the exception or HTTP status behind every lost envelope to the console as a
   `Sentry ...` warning and retries a dropped connection once. The SDK files every loss as

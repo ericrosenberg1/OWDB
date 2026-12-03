@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Hot 100 History{% endblock %}
+{% block meta_description %}Every published monthly Hot 100 wrestler ranking.{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="display-5 mb-3"><span class="text-warning">Hot 100</span> History</h1>
+    {% if rankings %}
+    <ul class="list-group mb-4">
+        {% for r in rankings %}
+        <li class="list-group-item">
+            <a href="{% url 'hot100_month' r.year r.month %}">{{ r.get_month_display }} {{ r.year }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if is_paginated %}
+    <nav class="d-flex gap-3">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">&larr; Newer</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Older &rarr;</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p class="text-muted">No rankings are published yet.</p>
+    {% endif %}
+    <p class="mt-4"><a href="{% url 'hot100' %}">&larr; Current Hot 100</a></p>
+</div>
+{% endblock %}

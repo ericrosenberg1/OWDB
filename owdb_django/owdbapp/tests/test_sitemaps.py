@@ -111,6 +111,11 @@ class SitemapTests(TestCase):
         self.assertIn("Sitemap: https://wrestlingdb.org/sitemap.xml", response.content.decode())
         self.assertEqual(reverse("robots_txt"), "/robots.txt")
 
+    def test_robots_keeps_cloudflare_content_signals(self):
+        body = self.client.get("/robots.txt").content.decode()
+        self.assertIn("# ai-train: training or fine-tuning AI models.", body)
+        self.assertIn("ARTICLE 4 OF THE EUROPEAN UNION", body)
+
     def test_hot100_history_page_renders(self):
         """The sitemap lists this page, so it must not 500."""
         from ..models import Hot100Ranking

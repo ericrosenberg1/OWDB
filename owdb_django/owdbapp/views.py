@@ -1855,3 +1855,11 @@ def wrestlebot_health(request):
             },
             status=500,
         )
+
+
+@require_GET
+def robots_txt(request):
+    """Name the sitemap for crawlers. Cloudflare adds its own signal lines."""
+    from django.http import HttpResponse
+
+    return HttpResponse("Sitemap: https://wrestlingdb.org/sitemap.xml\n", content_type="text/plain")

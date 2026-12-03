@@ -63,7 +63,12 @@
 - Leave these alone: the third SmackDown table shape (a colspan Taping and Airing pair
   with identical headers, so nothing says which date aired), and the TMDB route, which
   stays dormant until a `TMDB_API_KEY` and `TVShow.tmdb_id` exist.
-- No sitemap exists in this project.
+- **Sitemap.** `/sitemap.xml` is an index of 14 sections (`owdbapp/sitemaps.py`, one class per
+  record type plus a static section), cached an hour. Gated types read through `.public()`, and
+  querysets use `.only()` so a page costs two queries. Matches and episodes use pk URLs, the
+  rest use slugs. `robots_txt` names the sitemap, and Cloudflare adds its content-signal block
+  on top. A new public detail route needs a section there. `test_sitemaps.py` loads every
+  listed URL, so a broken page fails the suite.
 - The legacy `owdbapp` scrapers and Commons image fetch are off the beat schedule
   (decided 2026-09-10, `docs/autonomy-schedule-consolidation.md`). The task functions
   remain. WrestleBot is the one ingestion path.

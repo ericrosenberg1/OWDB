@@ -1,10 +1,32 @@
 from django.contrib import admin
+from django.contrib.sitemaps import views as sitemap_views
 from django.urls import include, path
+from django.views.decorators.cache import cache_page
+
 from owdb_django.owdbapp import views
+from owdb_django.owdbapp.sitemaps import SITEMAPS
+
+# Tables are small (largest: about 3,000 rows) but crawlers refetch the sitemap,
+# so a one-hour cache keeps those hits off the database.
+SITEMAP_CACHE_SECONDS = 3600
 
 urlpatterns = [
     # Admin
     path("admin/", admin.site.urls),
+    # Crawler files
+    path("robots.txt", views.robots_txt, name="robots_txt"),
+    path(
+        "sitemap.xml",
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.index),
+        {"sitemaps": SITEMAPS, "sitemap_url_name": "sitemap_section"},
+        name="sitemap_index",
+    ),
+    path(
+        "sitemap-<section>.xml",
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.sitemap),
+        {"sitemaps": SITEMAPS},
+        name="sitemap_section",
+    ),
     # Homepage
     path("", views.IndexView.as_view(), name="index"),
     # About & Legal

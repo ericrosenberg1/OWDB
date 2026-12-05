@@ -5,7 +5,6 @@ mode, which is how OWDB lost 1,106 error envelopes in September 2026 with no
 trace in the container log. See owdb_django/sentry_transport.py.
 """
 
-import ast
 import inspect
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -16,6 +15,7 @@ from django.test import SimpleTestCase
 from sentry_sdk.envelope import Envelope
 from sentry_sdk.transport import HttpTransport
 
+from owdb_django.sentry_setup import init_sentry
 from owdb_django.sentry_transport import LoggedHttpTransport
 
 LOGGER = "owdb_django.sentry_transport"
@@ -123,31 +123,27 @@ class ResponseLoggingTests(SimpleTestCase):
 
 
 class SentryWiringTests(SimpleTestCase):
-    """The suite runs with Sentry off, so settings.py's init never executes
-    here. Pin the wiring from the source instead."""
+    """The suite runs with Sentry off, so settings.py never calls init_sentry
+    here. Call it directly and read the live client."""
 
-    @staticmethod
-    def init_keywords():
-        for node in ast.walk(ast.parse(SETTINGS_PY.read_text())):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "init"
-                and getattr(node.func.value, "id", "") == "sentry_sdk"
-            ):
-                return {
-                    k.arg: {n.id for n in ast.walk(k.value) if isinstance(n, ast.Name)}
-                    for k in node.keywords
-                }
-        raise AssertionError("no sentry_sdk.init() call found in settings.py")
+    def tearDown(self):
+        sentry_sdk.get_client().close()
+        sentry_sdk.get_global_scope().set_client(None)
 
     def test_sentry_init_takes_the_logged_transport(self):
         """Without it a lost envelope leaves no trace in the log."""
-        self.assertEqual(self.init_keywords()["transport"], {"LoggedHttpTransport"})
+        init_sentry("https://key@o1.ingest.us.sentry.io/1")
+        self.assertIsInstance(sentry_sdk.get_client().transport, LoggedHttpTransport)
+
+    def test_settings_starts_sentry_through_init_sentry(self):
+        self.assertIn("init_sentry(", SETTINGS_PY.read_text())
 
     def test_the_transport_logger_is_kept_out_of_sentry(self):
         """A failing Sentry must not try to report its own failure."""
-        self.assertIn(f'ignore_logger("{LOGGER}")', SETTINGS_PY.read_text())
+        from sentry_sdk.integrations.logging import _IGNORED_LOGGERS_EVENTS
+
+        init_sentry("https://key@o1.ingest.us.sentry.io/1")
+        self.assertIn(LOGGER, _IGNORED_LOGGERS_EVENTS)
 
     def test_the_transport_logger_reaches_the_console_at_warning(self):
         config = settings.LOGGING["loggers"][LOGGER]

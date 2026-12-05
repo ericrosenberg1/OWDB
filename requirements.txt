@@ -43,4 +43,4 @@ feedparser>=6.0.14  # RSS feed parsing for news sources
 anthropic>=0.120.2
 
 # Sentry — error tracking in production (origin/main addition).
-sentry-sdk[django]>=2.66.1,<3  # 3.x drops send_default_pii and profiles_sample_rate: needs data_collection migration, see CLAUDE.md
+sentry-sdk>=3.0.2,<4  # 3.x: data_collection replaces send_default_pii, see owdb_django/sentry_setup.py

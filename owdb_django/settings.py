@@ -799,30 +799,11 @@ SENTRY_ENABLED = not is_non_reporting_process(sys.argv)
 
 if SENTRY_ENABLED:
     try:
-        import sentry_sdk
-        from sentry_sdk.integrations.django import DjangoIntegration
-        from sentry_sdk.integrations.logging import ignore_logger
+        # sentry-sdk 3: data_collection, logging events, and the logged
+        # transport all live in sentry_setup.py.
+        from owdb_django.sentry_setup import init_sentry
 
-        from owdb_django.sentry_transport import LoggedHttpTransport
-
-        sentry_sdk.init(
-            dsn=os.getenv("SENTRY_DSN"),
-            environment=APP_ENV,
-            integrations=[DjangoIntegration()],
-            traces_sample_rate=float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.2")),
-            profiles_sample_rate=float(os.getenv("SENTRY_PROFILES_SAMPLE_RATE", "0.2")),
-            send_default_pii=False,
-            # Never attach request bodies to events. send_default_pii does not
-            # gate body capture (only cookies/user info), so this is the actual
-            # control. Matches fleet-wide hardening after the hsatracker audit.
-            max_request_body_size="never",
-            release=os.getenv("SENTRY_RELEASE"),
-            # Logs why an envelope was lost and retries a dropped connection
-            # once. See sentry_transport.py.
-            transport=LoggedHttpTransport,
-        )
-        # The transport's own warnings must never become Sentry events.
-        ignore_logger("owdb_django.sentry_transport")
+        init_sentry(os.getenv("SENTRY_DSN"), environment=APP_ENV)
     except ImportError:
         # sentry-sdk not installed — silently skip
         pass

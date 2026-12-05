@@ -16,6 +16,10 @@
   covers Sentry Logs (`ignore_logger_for_events` covers events). `test_sentry_data_collection.py`
   reads the real envelopes. `python manage.py sentry_test_event` sends one marked request
   through the WSGI handler and prints the event id and markers to search for in Sentry.
+  Run the deploy check as `docker exec -e APP_ENV=verify <web container> python manage.py
+  sentry_test_event`, so the event lands in the `verify` environment, which the issue intake
+  skips. Then resolve the issue. Django's test `Client` skips `WSGIHandler.__call__`, so the
+  Sentry request context comes back empty there. Envelope tests call `WSGIHandler()` directly.
   Since 2026-10-08 the init uses
   `LoggedHttpTransport` (`owdb_django/sentry_transport.py`, ported from FreelancerDashboard).
   It logs the exception or HTTP status behind every lost envelope to the console as a

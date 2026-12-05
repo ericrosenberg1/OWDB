@@ -7,11 +7,16 @@
 - SQLite in production and in dev, PostgreSQL only in CI
 - Deploy and host details live in private ops docs. If a `CLAUDE.local.md`
   exists next to this file, read it for machine-specific notes.
-- Sentry error monitoring via sentry-sdk[django], capped `<3`. The unpinned `>=` let the Docker
-  build pull 3.0.2 on 2026-12-02, which rejects `send_default_pii` and `profiles_sample_rate` at
-  init and failed `collectstatic`. A move to 3.x replaces them with `data_collection`
-  (cookies, headers, query params, and bodies default to collected, so set each off on
-  purpose) and `profile_session_sample_rate`, and the transport subclass needs a recheck. Since 2026-10-08 `sentry_sdk.init` uses
+- Sentry error monitoring via `sentry-sdk>=3.0.2,<4` (no `[django]` extra in 3.x). Init lives
+  in `owdb_django/sentry_setup.py`. 3.x dropped `send_default_pii` for `data_collection`,
+  which collects cookies, headers, query params, bodies, the user, SQL params, and AI prompts
+  unless each is set off, so `DATA_COLLECTION` sets every one off. The frame-variable denylist
+  also names `request`, whose repr carries the full path and query string. 3.x leaves
+  `LoggingIntegration` off, so it's passed with `event_level=ERROR`, and `ignore_logger` now only
+  covers Sentry Logs (`ignore_logger_for_events` covers events). `test_sentry_data_collection.py`
+  reads the real envelopes. `python manage.py sentry_test_event` sends one marked request
+  through the WSGI handler and prints the event id and markers to search for in Sentry.
+  Since 2026-10-08 the init uses
   `LoggedHttpTransport` (`owdb_django/sentry_transport.py`, ported from FreelancerDashboard).
   It logs the exception or HTTP status behind every lost envelope to the console as a
   `Sentry ...` warning and retries a dropped connection once. The SDK files every loss as

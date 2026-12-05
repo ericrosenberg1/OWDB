@@ -2,15 +2,22 @@
 
 Project: `rosenberg-digital/owdb` · platform `python-django`
 
-Initialised at the end of `owdb_django/settings.py` so Django config is
-loaded first. DSN is read from the `SENTRY_DSN` env var only, no hardcoded
+Initialised at the end of `owdb_django/settings.py` (through
+`owdb_django/sentry_setup.py`) so Django config is loaded first. DSN is read from the `SENTRY_DSN` env var only, no hardcoded
 fallback, so environments without it set (local dev, CI) run with Sentry
 disabled instead of silently reporting into the production project. The
 Django integration captures unhandled exceptions in views and celery task
 failures (if `sentry-sdk[django]` exposes the Celery integration when
 celery is also installed).
 
-`pip install -r requirements.txt` pulls in `sentry-sdk[django]>=2.66.1`.
+`pip install -r requirements.txt` pulls in `sentry-sdk>=3.0.2,<4`.
+
+## What we send (sentry-sdk 3)
+
+`sentry_setup.DATA_COLLECTION` turns off cookies, request headers, query params,
+bodies, user info, SQL parameters, and AI inputs and outputs. To check a deployed
+build, run `python manage.py sentry_test_event`, then search the printed event in
+Sentry for each printed marker. None may appear.
 
 ## What does not report
 

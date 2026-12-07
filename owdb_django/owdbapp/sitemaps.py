@@ -49,6 +49,11 @@ class RecordSitemap(Sitemap):
         return obj.updated_at
 
     def location(self, obj):
+        # An all-digit slug ("9000") resolves to the <int:pk> route, which
+        # would serve whatever row has that pk, or 404 (ROS-5106). List the
+        # pk URL for those rows; the view serves it without a redirect.
+        if obj.slug.isdigit():
+            return reverse(self.url_name.removesuffix("_slug"), args=[obj.pk])
         return reverse(self.url_name, args=[obj.slug])
 
 

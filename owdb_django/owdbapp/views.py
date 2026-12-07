@@ -7,6 +7,8 @@ from django.views.decorators.http import require_http_methods
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.views.generic import ListView, DetailView, TemplateView
+from django.http import HttpResponsePermanentRedirect
+from django.urls import reverse
 from django.db.models import Count, Q
 from django.core.mail import send_mail
 from django.conf import settings
@@ -298,7 +300,31 @@ class WrestlerListView(PaginatedListView):
         return context
 
 
-class WrestlerDetailView(DetailView):
+class CanonicalSlugMixin:
+    """Serve each object at one URL (ROS-5103).
+
+    Every slugged entity answers at both /<type>/<pk>/ and /<type>/<slug>/ with
+    a 200, and Google files one of them as "Duplicate without user-selected
+    canonical". A pk request now 301s to the slug URL. Numeric slugs are left
+    alone: "/venues/9000/" resolves to the <int:pk> route, so redirecting to it
+    would loop or 404.
+    """
+
+    slug_url_name = None
+
+    def get(self, request, *args, **kwargs):
+        if self.slug_url_name and "pk" in kwargs:
+            obj = self.get_object()
+            slug = getattr(obj, "slug", None)
+            if slug and not str(slug).isdigit():
+                target = reverse(self.slug_url_name, args=[slug])
+                qs = request.META.get("QUERY_STRING")
+                return HttpResponsePermanentRedirect(f"{target}?{qs}" if qs else target)
+        return super().get(request, *args, **kwargs)
+
+
+class WrestlerDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "wrestler_detail_slug"
     model = Wrestler
     template_name = "wrestler_detail.html"
     context_object_name = "wrestler"
@@ -375,7 +401,8 @@ class PromotionListView(PaginatedListView):
         return context
 
 
-class PromotionDetailView(DetailView):
+class PromotionDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "promotion_detail_slug"
     model = Promotion
     template_name = "promotion_detail.html"
     context_object_name = "promotion"
@@ -431,7 +458,8 @@ class EventListView(PaginatedListView):
         return context
 
 
-class EventDetailView(DetailView):
+class EventDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "event_detail_slug"
     model = Event
     template_name = "event_detail.html"
     context_object_name = "event"
@@ -620,7 +648,8 @@ class TitleListView(PaginatedListView):
         return context
 
 
-class TitleDetailView(DetailView):
+class TitleDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "title_detail_slug"
     model = Title
     template_name = "title_detail.html"
     context_object_name = "title"
@@ -669,7 +698,8 @@ class VenueListView(PaginatedListView):
         return context
 
 
-class VenueDetailView(DetailView):
+class VenueDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "venue_detail_slug"
     model = Venue
     template_name = "venue_detail.html"
     context_object_name = "venue"
@@ -720,7 +750,8 @@ class VideoGameListView(PaginatedListView):
         return context
 
 
-class VideoGameDetailView(DetailView):
+class VideoGameDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "game_detail_slug"
     model = VideoGame
     template_name = "game_detail.html"
     context_object_name = "game"
@@ -752,7 +783,8 @@ class PodcastListView(PaginatedListView):
         return context
 
 
-class PodcastDetailView(DetailView):
+class PodcastDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "podcast_detail_slug"
     model = Podcast
     template_name = "podcast_detail.html"
     context_object_name = "podcast"
@@ -784,7 +816,8 @@ class BookListView(PaginatedListView):
         return context
 
 
-class BookDetailView(DetailView):
+class BookDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "book_detail_slug"
     model = Book
     template_name = "book_detail.html"
     context_object_name = "book"
@@ -816,7 +849,8 @@ class SpecialListView(PaginatedListView):
         return context
 
 
-class SpecialDetailView(DetailView):
+class SpecialDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "special_detail_slug"
     model = Special
     template_name = "special_detail.html"
     context_object_name = "special"
@@ -859,7 +893,8 @@ class StableListView(PaginatedListView):
         return context
 
 
-class StableDetailView(DetailView):
+class StableDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "stable_detail_slug"
     model = Stable
     template_name = "stable_detail.html"
     context_object_name = "stable"
@@ -899,6 +934,7 @@ class StableDetailView(DetailView):
 
 
 class PodcastEpisodeDetailView(DetailView):
+    # No CanonicalSlugMixin: PodcastEpisode.slug is not unique (ROS-5103).
     model = PodcastEpisode
     template_name = "podcast_episode_detail.html"
     context_object_name = "episode"
@@ -947,7 +983,8 @@ class TVShowListView(PaginatedListView):
         return context
 
 
-class TVShowDetailView(DetailView):
+class TVShowDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "tv_show_detail_slug"
     model = TVShow
     template_name = "tv_show_detail.html"
     context_object_name = "tv_show"
@@ -998,7 +1035,8 @@ class ActionFigureListView(PaginatedListView):
         return context
 
 
-class ActionFigureDetailView(DetailView):
+class ActionFigureDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "action_figure_detail_slug"
     model = ActionFigure
     template_name = "action_figure_detail.html"
     context_object_name = "action_figure"
@@ -1038,7 +1076,8 @@ class ThemeSongListView(PaginatedListView):
         return context
 
 
-class ThemeSongDetailView(DetailView):
+class ThemeSongDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "theme_song_detail_slug"
     model = ThemeSong
     template_name = "theme_song_detail.html"
     context_object_name = "theme_song"
@@ -1073,7 +1112,8 @@ class TrainingSchoolListView(PaginatedListView):
         return context
 
 
-class TrainingSchoolDetailView(DetailView):
+class TrainingSchoolDetailView(CanonicalSlugMixin, DetailView):
+    slug_url_name = "training_school_detail_slug"
     model = TrainingSchool
     template_name = "training_school_detail.html"
     context_object_name = "training_school"

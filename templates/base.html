@@ -18,6 +18,7 @@
     <meta name="description" content="{% block meta_description %}{{ page_description|default:'The Open Wrestling Database (OWDB) - the most complete free metadata source for professional wrestling from inception to date.' }}{% endblock %}">
     <meta name="keywords" content="wrestling, WWE, AEW, pro wrestling, database, wrestlers, matches, events, OWDB">
     <meta name="author" content="OWDB">
+    {% block canonical %}<link rel="canonical" href="https://wrestlingdb.org{{ request.path }}{% if page_obj and page_obj.number > 1 %}?page={{ page_obj.number }}{% endif %}">{% endblock %}
 
     <!-- Open Graph -->
     <meta property="og:title" content="{% block og_title %}{{ page_title|default:'OWDB' }}{% endblock %}">

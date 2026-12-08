@@ -125,6 +125,20 @@ class PaginatedListView(ListView):
         )
         return context
 
+    def is_empty_unfiltered(self, context):
+        """True when the list has no records and no search or filter applies."""
+        if self.request.GET.keys() - {"page", "per_page"}:
+            return False
+        return not context["object_list"]
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        if self.is_empty_unfiltered(context):
+            # A list with no records is a soft 404 to Google. Keep it out of
+            # the index and let crawlers follow the links on the page.
+            response["X-Robots-Tag"] = "noindex, follow"
+        return response
+
 
 # =============================================================================
 # Homepage
@@ -1926,10 +1940,33 @@ ROBOTS_CONTENT_SIGNALS = """# As a condition of accessing this website, you agre
 """
 
 
+# Paths that serve no public content: the API, sign-in and sign-up flows, and
+# account pages that redirect an anonymous visitor to the login page.
+ROBOTS_DISALLOW = (
+    "/api/",
+    "/account/",
+    "/login/",
+    "/logout/",
+    "/signup/",
+    "/verify-email/",
+    "/verification-pending/",
+    "/resend-verification/",
+    "/favorites/",
+    "/ratings/",
+    "/admin/",
+)
+
+
 @require_GET
 def robots_txt(request):
     """Cloudflare's content-signals block, then the sitemap line."""
     from django.http import HttpResponse
 
-    body = ROBOTS_CONTENT_SIGNALS + "\nSitemap: https://wrestlingdb.org/sitemap.xml\n"
+    disallow = "".join(f"Disallow: {path}\n" for path in ROBOTS_DISALLOW)
+    body = (
+        ROBOTS_CONTENT_SIGNALS
+        + "\nUser-agent: *\n"
+        + disallow
+        + "\nSitemap: https://wrestlingdb.org/sitemap.xml\n"
+    )
     return HttpResponse(body, content_type="text/plain")

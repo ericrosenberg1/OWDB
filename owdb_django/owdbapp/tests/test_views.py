@@ -284,7 +284,9 @@ class ReviewGateViewsTest(TestCase):
         self.assertNotContains(response, "Rejected Test Promotion")
 
     def test_rejected_promotion_detail_404s(self):
-        response = self.client.get(reverse("promotion_detail", args=[self.rejected_promotion.pk]), follow=True)
+        response = self.client.get(
+            reverse("promotion_detail", args=[self.rejected_promotion.pk]), follow=True
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_rejected_wrestler_absent_from_list(self):
@@ -292,7 +294,9 @@ class ReviewGateViewsTest(TestCase):
         self.assertNotContains(response, "Rejected Test Wrestler")
 
     def test_rejected_wrestler_detail_404s(self):
-        response = self.client.get(reverse("wrestler_detail", args=[self.rejected_wrestler.pk]), follow=True)
+        response = self.client.get(
+            reverse("wrestler_detail", args=[self.rejected_wrestler.pk]), follow=True
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_candidate_wrestler_still_visible_in_list_and_detail(self):
@@ -315,11 +319,15 @@ class ReviewGateViewsTest(TestCase):
         self.assertContains(detail_response, "Provisional Test Wrestler")
 
     def test_candidate_entity_shows_unverified_badge(self):
-        response = self.client.get(reverse("wrestler_detail", args=[self.candidate_wrestler.pk]), follow=True)
+        response = self.client.get(
+            reverse("wrestler_detail", args=[self.candidate_wrestler.pk]), follow=True
+        )
         self.assertContains(response, "Unverified")
 
     def test_provisional_entity_shows_provisional_badge(self):
-        response = self.client.get(reverse("wrestler_detail", args=[self.provisional_wrestler.pk]), follow=True)
+        response = self.client.get(
+            reverse("wrestler_detail", args=[self.provisional_wrestler.pk]), follow=True
+        )
         self.assertContains(response, "Provisional")
 
     def test_verified_entity_has_no_review_gate_badge(self):
@@ -451,7 +459,9 @@ class ReviewGateEventLeakViewTest(TestCase):
         self.assertNotContains(response, self.rejected_event.slug)
 
     def test_promotion_page_hides_rejected_event_everywhere(self):
-        response = self.client.get(reverse("promotion_detail", args=[self.promotion.pk]), follow=True)
+        response = self.client.get(
+            reverse("promotion_detail", args=[self.promotion.pk]), follow=True
+        )
         self.assert_only_provisional_event(response)
         self.assertEqual(response.context["stats"]["total_events"], 1)
         self.assertEqual(sum(row["count"] for row in response.context["timeline"]), 1)
@@ -497,7 +507,9 @@ class ReviewGateEventLeakViewTest(TestCase):
         self.assertEqual(response.context["stats"]["matches"], 1)
 
     def test_rejected_event_detail_still_404s(self):
-        response = self.client.get(reverse("event_detail", args=[self.rejected_event.pk]), follow=True)
+        response = self.client.get(
+            reverse("event_detail", args=[self.rejected_event.pk]), follow=True
+        )
         self.assertEqual(response.status_code, 404)
 
 
@@ -573,7 +585,9 @@ class ActionFigureViewsTest(TestCase):
         self.assertContains(response, "WWF Hasbro Wrestling Superstars")
 
     def test_action_figure_detail_renders(self):
-        response = self.client.get(reverse("action_figure_detail", args=[self.figure.pk]), follow=True)
+        response = self.client.get(
+            reverse("action_figure_detail", args=[self.figure.pk]), follow=True
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "WWF Hasbro Wrestling Superstars")
 
@@ -586,7 +600,9 @@ class ActionFigureViewsTest(TestCase):
         self.assertFalse(unverified.verified)
         list_response = self.client.get(reverse("action_figures"))
         self.assertContains(list_response, "Unverified Figure Line")
-        detail_response = self.client.get(reverse("action_figure_detail", args=[unverified.pk]), follow=True)
+        detail_response = self.client.get(
+            reverse("action_figure_detail", args=[unverified.pk]), follow=True
+        )
         self.assertEqual(detail_response.status_code, 200)
 
 
@@ -614,7 +630,9 @@ class ThemeSongViewsTest(TestCase):
         self.assertFalse(unverified.verified)
         list_response = self.client.get(reverse("theme_songs"))
         self.assertContains(list_response, "Unverified Song")
-        detail_response = self.client.get(reverse("theme_song_detail", args=[unverified.pk]), follow=True)
+        detail_response = self.client.get(
+            reverse("theme_song_detail", args=[unverified.pk]), follow=True
+        )
         self.assertEqual(detail_response.status_code, 200)
 
 
@@ -631,7 +649,9 @@ class TrainingSchoolViewsTest(TestCase):
         self.assertContains(response, "Hart Dungeon")
 
     def test_training_school_detail_renders(self):
-        response = self.client.get(reverse("training_school_detail", args=[self.school.pk]), follow=True)
+        response = self.client.get(
+            reverse("training_school_detail", args=[self.school.pk]), follow=True
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Hart Dungeon")
 
@@ -644,7 +664,9 @@ class TrainingSchoolViewsTest(TestCase):
         self.assertFalse(unverified.verified)
         list_response = self.client.get(reverse("training_schools"))
         self.assertContains(list_response, "Unverified School")
-        detail_response = self.client.get(reverse("training_school_detail", args=[unverified.pk]), follow=True)
+        detail_response = self.client.get(
+            reverse("training_school_detail", args=[unverified.pk]), follow=True
+        )
         self.assertEqual(detail_response.status_code, 200)
 
 
@@ -734,7 +756,9 @@ class TVShowViewsTest(TestCase):
         self.assertContains(list_response, "Candidate Show")
         self.assertContains(list_response, "Provisional Show")
         for show in (candidate, provisional):
-            detail_response = self.client.get(reverse("tv_show_detail", args=[show.pk]), follow=True)
+            detail_response = self.client.get(
+                reverse("tv_show_detail", args=[show.pk]), follow=True
+            )
             self.assertEqual(detail_response.status_code, 200, show.name)
             self.assertContains(detail_response, show.name)
 
@@ -803,7 +827,9 @@ class TVShowViewsTest(TestCase):
         TVShow.objects.create(
             name="Rejected Promo Show", promotion=self.promotion, verification_state="rejected"
         )
-        response = self.client.get(reverse("promotion_detail", args=[self.promotion.pk]), follow=True)
+        response = self.client.get(
+            reverse("promotion_detail", args=[self.promotion.pk]), follow=True
+        )
         self.assertContains(response, reverse("tv_show_detail", args=[self.show.pk]))
         self.assertNotContains(response, "Rejected Promo Show")
 

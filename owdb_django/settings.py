@@ -409,6 +409,10 @@ SCRAPER_CONFIG = {
     },
 }
 
+# IndexNow key. Public by design: the site serves it at /<key>.txt so Bing and
+# other IndexNow engines can verify ownership. Unset means no key file is served.
+INDEXNOW_KEY = os.getenv("INDEXNOW_KEY", "")
+
 # API Keys (set via environment variables)
 TMDB_API_KEY = os.getenv("TMDB_API_KEY")
 RAWG_API_KEY = os.getenv("RAWG_API_KEY")

@@ -1970,3 +1970,14 @@ def robots_txt(request):
         + "\nSitemap: https://wrestlingdb.org/sitemap.xml\n"
     )
     return HttpResponse(body, content_type="text/plain")
+
+
+@require_GET
+def indexnow_key(request, key):
+    """Serve the IndexNow key as plain text at /<key>.txt, and only that key."""
+    from django.http import Http404, HttpResponse
+
+    configured = getattr(settings, "INDEXNOW_KEY", "")
+    if not configured or key != configured:
+        raise Http404
+    return HttpResponse(configured, content_type="text/plain")

@@ -15,6 +15,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Crawler files
     path("robots.txt", views.robots_txt, name="robots_txt"),
+    path("<str:key>.txt", views.indexnow_key, name="indexnow_key"),
     path(
         "sitemap.xml",
         cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.index),

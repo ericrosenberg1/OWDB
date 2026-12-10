@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load pagination_tags %}
 
 {% block title %}Hot 100 History{% endblock %}
 {% block meta_description %}Every published monthly Hot 100 wrestler ranking.{% endblock %}
@@ -16,8 +17,8 @@
     </ul>
     {% if is_paginated %}
     <nav class="d-flex gap-3">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">&larr; Newer</a>{% endif %}
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Older &rarr;</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="{% page_href page_obj.previous_page_number %}">&larr; Newer</a>{% endif %}
+        {% if page_obj.has_next %}<a href="{% page_href page_obj.next_page_number %}">Older &rarr;</a>{% endif %}
     </nav>
     {% endif %}
     {% else %}

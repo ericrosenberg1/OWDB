@@ -82,6 +82,12 @@
   rest use slugs. `robots_txt` names the sitemap, and Cloudflare adds its content-signal block
   on top. A new public detail route needs a section there. `test_sitemaps.py` loads every
   listed URL, so a broken page fails the suite.
+- **IndexNow.** We serve `INDEXNOW_KEY` at `/<key>.txt` (`views.indexnow_key`, 404 for any
+  other key or an unset key). Run `python manage.py indexnow_submit [--dry-run]` to read the live
+  sitemap, drop URLs that `ROBOTS_DISALLOW` covers and static-section pages that send
+  `noindex`, and post the rest to api.indexnow.org in batches of at most 10,000. The key is
+  public by design but lives in the prod `.env`. Bing's `SubmitUrlBatch` caps this site at 100 a
+  day, so use this command for a full resend. `test_indexnow.py` mocks the HTTP calls.
 - The legacy `owdbapp` scrapers and Commons image fetch are off the beat schedule
   (decided 2026-09-10, `docs/autonomy-schedule-consolidation.md`). The task functions
   remain. WrestleBot is the one ingestion path.

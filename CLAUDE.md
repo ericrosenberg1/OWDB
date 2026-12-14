@@ -88,7 +88,7 @@
   `noindex`, and post the rest to api.indexnow.org in batches of at most 10,000. The key is
   public by design but lives in the prod `.env`. Bing's `SubmitUrlBatch` caps this site at 100 a
   day, so use this command for a full resend. `test_indexnow.py` mocks the HTTP calls.
-  A host crontab line on the production host runs it daily (no celery beat entry, since celery
+  A host crontab line on the production host runs it weekly (no celery beat entry, since celery
   is off there). The command keeps no state and resends the whole sitemap each run. Details in
   `CLAUDE.local.md`.
 - The legacy `owdbapp` scrapers and Commons image fetch are off the beat schedule

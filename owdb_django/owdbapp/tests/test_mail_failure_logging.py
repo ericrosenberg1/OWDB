@@ -97,13 +97,14 @@ class ResendVerificationMailFailureTest(TestCase):
         self.user = User.objects.create_user(
             username="resender", email="resender@example.com", password="testpassword123"
         )
+        cache.clear()
         UserProfile.objects.create(user=self.user, email_verified=False, can_contribute=False)
         self.client.login(username="resender", password="testpassword123")
 
     @override_settings(EMAIL_BACKEND=FAILING_BACKEND)
     def test_failed_resend_is_logged_and_user_sees_the_error(self):
         with self.assertLogs(VIEWS_LOGGER, level="ERROR") as logs:
-            response = self.client.get(reverse("resend_verification"))
+            response = self.client.post(reverse("resend_verification"))
 
         self.assertRedirects(response, reverse("verification_pending"))
         self.assertIn(
@@ -120,7 +121,7 @@ class ResendVerificationMailFailureTest(TestCase):
 
     def test_successful_resend_logs_nothing(self):
         with self.assertNoLogs(VIEWS_LOGGER, level="ERROR"):
-            response = self.client.get(reverse("resend_verification"))
+            response = self.client.post(reverse("resend_verification"))
 
         self.assertRedirects(response, reverse("verification_pending"))
         self.assertEqual(len(mail.outbox), 1)

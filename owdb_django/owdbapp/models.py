@@ -2839,7 +2839,7 @@ class APIKey(TimeStampedModel):
         there's no "anonymous APIKey" — so the two tiers this property can
         express are the README's "Authenticated" (1,000) and "Paid"
         (10,000). The lower "Free"/anonymous tier (100) applies only to
-        keyless requests and is enforced separately, by AnonRateThrottle.
+        keyless requests and is enforced separately, by ClientIPAnonRateThrottle.
         """
         return 10000 if self.is_paid else 1000
 

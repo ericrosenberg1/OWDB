@@ -20,7 +20,10 @@
                 <hr>
 
                 <p class="small text-muted mb-3">Didn't receive the email? Check your spam folder or click below to resend.</p>
-                <a href="{% url 'resend_verification' %}" class="btn btn-gold">Resend Verification Email</a>
+                <form method="post" action="{% url 'resend_verification' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-gold">Resend Verification Email</button>
+                </form>
 
                 <hr>
 

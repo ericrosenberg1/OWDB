@@ -18,6 +18,8 @@ from django import forms
 from datetime import timedelta
 import logging
 
+from owdb_django.client_ip import get_client_ip
+
 from .models import (
     Wrestler,
     Promotion,
@@ -1151,15 +1153,6 @@ class TrainingSchoolDetailView(CanonicalSlugMixin, DetailView):
 # =============================================================================
 
 
-def get_client_ip(request):
-    """Get the client IP address, handling proxies."""
-    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if x_forwarded_for:
-        # Take the first IP in the chain (client IP)
-        return x_forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "127.0.0.1")
-
-
 def check_rate_limit(request, action: str, limit: int = 5, window: int = 300):
     """
     Check if request is within rate limit.
@@ -1308,9 +1301,18 @@ def verification_pending(request):
     return render(request, "verification_pending.html", {"page_title": "Verify Your Email"})
 
 
+# Verification emails per hour, for one visitor address and for one target email.
+RESEND_LIMIT_PER_ADDRESS = 5
+RESEND_LIMIT_PER_EMAIL = 3
+RESEND_WINDOW = 3600
+
+
 @login_required
 def resend_verification(request):
-    """Resend verification email."""
+    """Resend verification email. Only a POST sends mail."""
+    if request.method != "POST":
+        return redirect("verification_pending")
+
     try:
         profile = request.user.profile
         if profile.email_verified:
@@ -1318,6 +1320,20 @@ def resend_verification(request):
             return redirect("account")
     except UserProfile.DoesNotExist:
         UserProfile.objects.create(user=request.user, email_verified=False, can_contribute=False)
+
+    allowed, _ = check_rate_limit(
+        request, "resend_verification", limit=RESEND_LIMIT_PER_ADDRESS, window=RESEND_WINDOW
+    )
+    # Every verification email has a token row, the signup one included. Counting rows
+    # holds across Gunicorn workers, which each have their own in-memory cache.
+    sent_to_email = EmailVerificationToken.objects.filter(
+        user__email__iexact=request.user.email,
+        created_at__gt=timezone.now() - timedelta(seconds=RESEND_WINDOW),
+    ).count()
+    if not allowed or sent_to_email >= RESEND_LIMIT_PER_EMAIL:
+        messages.error(request, "Too many verification emails. Please try again in an hour.")
+        return redirect("verification_pending")
+    increment_rate_limit(request, "resend_verification", window=RESEND_WINDOW)
 
     # Invalidate old tokens
     EmailVerificationToken.objects.filter(user=request.user, used=False).update(used=True)

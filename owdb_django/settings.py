@@ -1,3 +1,4 @@
+import ipaddress
 import os
 import sys
 from pathlib import Path
@@ -65,6 +66,18 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # (see owdbapp/tests/proxied_client.py, ROS-1210).
 USE_X_FORWARDED_HOST = False
 USE_X_FORWARDED_PORT = True
+
+# Peers allowed to name the visitor in CF-Connecting-IP (owdb_django/client_ip.py).
+# cloudflared reaches Gunicorn from a private Docker address, so the default is the
+# private ranges. A deploy that publishes the Gunicorn port without cloudflared in front
+# should set TRUSTED_PROXY_CIDRS to an empty string, which trusts nobody.
+TRUSTED_PROXY_NETWORKS = [
+    ipaddress.ip_network(cidr.strip())
+    for cidr in os.getenv(
+        "TRUSTED_PROXY_CIDRS", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7"
+    ).split(",")
+    if cidr.strip()
+]
 
 # CSRF trusted origins
 CSRF_TRUSTED_ORIGINS = [
@@ -655,7 +668,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 100,
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
+        "owdb_django.owdbapp.api.throttling.ClientIPAnonRateThrottle",
         "owdb_django.owdbapp.api.throttling.APIKeyRateThrottle",
     ],
     # The three tiers published in README.md → API → Rate Limits, and the
@@ -666,7 +679,7 @@ REST_FRAMEWORK = {
     # check_rate_limit() in models.py, fixed to agree with these same two
     # non-anon numbers.
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "100/hour",  # no API key — AnonRateThrottle, keyed by IP
+        "anon": "100/hour",  # no API key — ClientIPAnonRateThrottle
         "user": "1000/hour",  # valid key, is_paid=False — APIKeyRateThrottle
         "paid": "10000/hour",  # valid key, is_paid=True — APIKeyRateThrottle
     },

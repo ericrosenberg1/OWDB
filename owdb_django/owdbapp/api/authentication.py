@@ -33,7 +33,7 @@ class ApiKeyAuthentication(BaseAuthentication):
     Returns ``None`` (not an error) when the header is absent entirely, so
     a request with no key at all falls through to anonymous access — v1's
     policy is browse-for-free / key-for-a-higher-ceiling (see
-    ``AnonRateThrottle`` and ``api.throttling.APIKeyRateThrottle``), not
+    ``ClientIPAnonRateThrottle`` and ``api.throttling.APIKeyRateThrottle``), not
     key-required. This is the standard DRF convention: an authenticator's
     ``authenticate()`` returns ``None`` when this scheme simply wasn't
     attempted, versus raising when it WAS attempted and failed.

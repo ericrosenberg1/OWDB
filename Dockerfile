@@ -46,7 +46,11 @@ RUN mkdir -p /app/static_collected && chown -R appuser:appuser /app/static_colle
 USER appuser
 
 # Collect static files
-RUN python manage.py collectstatic --noinput
+RUN APP_ENV=development python manage.py collectstatic --noinput
+
+# A container that loses its env file must refuse to start, not fall back to the public
+# development key with debug on (see SECRET_KEY in settings.py).
+ENV APP_ENV=production
 
 # Expose port
 EXPOSE 8000

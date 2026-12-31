@@ -13,8 +13,8 @@ SQLITE_DIR_NOT_WRITABLE = "owdbapp.E001"
 INSECURE_SECRET_KEY_IN_PRODUCTION = "owdbapp.E002"
 UNRESOLVABLE_SEARCH_FIELD = "owdbapp.E003"
 
-# Must match the hardcoded fallback in settings.py:
-#   SECRET_KEY = os.getenv("APP_SECRET_KEY", "django-insecure-development-key-change-in-production")
+# Must match _DEV_SECRET_KEY in settings.py, which refuses to load on this key outside
+# development and test.
 # Kept here rather than imported from settings so this check has no import-time
 # dependency on settings.py beyond the already-required `django.conf.settings`.
 _DEFAULT_DEV_SECRET_KEY = "django-insecure-development-key-change-in-production"

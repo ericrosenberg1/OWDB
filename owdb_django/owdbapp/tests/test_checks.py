@@ -98,7 +98,36 @@ class SecretKeyCheckIntegrationTest(SimpleTestCase):
     def test_manage_check_fails_in_production_without_app_secret_key(self):
         result, stderr = run_manage_check("production", app_secret_key=None)
         self.assertNotEqual(result.returncode, 0, msg=f"stderr was:\n{stderr}")
-        self.assertIn(INSECURE_SECRET_KEY_IN_PRODUCTION, stderr)
+        self.assertIn("APP_SECRET_KEY is missing or public", stderr)
+
+    def test_the_web_server_refuses_a_public_key_outside_development(self):
+        """Gunicorn never runs system checks, so settings.py itself has to refuse."""
+        for app_env, key in (
+            ("production", None),
+            ("production", ""),
+            ("production", _DEFAULT_DEV_SECRET_KEY),
+            ("production", "your-super-secret-key-change-in-production"),
+            ("verify", None),
+        ):
+            with self.subTest(app_env=app_env, key=key):
+                env = {**os.environ, "APP_ENV": app_env, "SENTRY_DSN": ""}
+                env.pop("APP_SECRET_KEY", None)
+                if key is not None:
+                    env["APP_SECRET_KEY"] = key
+                result = subprocess.run(
+                    [sys.executable, "-c", "import owdb_django.wsgi"],
+                    cwd=ambient_settings.BASE_DIR,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("APP_SECRET_KEY is missing or public", result.stderr)
+
+    def test_the_image_stays_in_production_mode_without_an_env_file(self):
+        dockerfile = (ambient_settings.BASE_DIR / "Dockerfile").read_text()
+        self.assertIn("\nENV APP_ENV=production\n", dockerfile)
 
     def test_manage_check_passes_in_production_with_a_real_app_secret_key(self):
         result, stderr = run_manage_check(

@@ -64,6 +64,22 @@ class SharedAddressLimitTest(TestCase):
         self.assertContains(self.login("203.0.113.9", "192.0.2.99"), "Too many login attempts")
         self.assertNotContains(self.login("203.0.113.10", "192.0.2.1"), "Too many login attempts")
 
+    def admin_login(self, visitor, password):
+        return self.client.post(
+            reverse("admin:login"),
+            {"username": "boss", "password": password},
+            REMOTE_ADDR=PROXY,
+            HTTP_CF_CONNECTING_IP=visitor,
+        )
+
+    def test_admin_login_shares_the_limit(self):
+        User.objects.create_superuser("boss", "boss@example.com", "right-password")
+        for _ in range(5):
+            self.login("203.0.113.9", "192.0.2.1")
+            self.assertEqual(self.admin_login("203.0.113.9", "wrong").status_code, 200)
+        self.assertEqual(self.admin_login("203.0.113.9", "right-password").status_code, 429)
+        self.assertEqual(self.admin_login("203.0.113.10", "right-password").status_code, 302)
+
     def test_anonymous_api_limit_holds_when_x_forwarded_for_changes(self):
         url = reverse("api-wrestler-list")
         meta = {"REMOTE_ADDR": PROXY, "HTTP_CF_CONNECTING_IP": "203.0.113.9"}

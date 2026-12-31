@@ -12,6 +12,7 @@ SITEMAP_CACHE_SECONDS = 3600
 
 urlpatterns = [
     # Admin
+    path("admin/login/", views.admin_login),  # Rate limited, so keep this line first
     path("admin/", admin.site.urls),
     # Crawler files
     path("robots.txt", views.robots_txt, name="robots_txt"),

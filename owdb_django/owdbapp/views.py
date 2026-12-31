@@ -4,10 +4,10 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.auth.models import User
 from django.views.generic import ListView, DetailView, TemplateView
-from django.http import HttpResponsePermanentRedirect
+from django.http import HttpResponse, HttpResponsePermanentRedirect
 from django.urls import reverse
 from django.db.models import Count, Q
 from django.core.mail import send_mail
@@ -1402,6 +1402,20 @@ def login_view(request):
     else:
         form = AuthenticationForm()
     return render(request, "login.html", {"form": form, "page_title": "Login"})
+
+
+def admin_login(request):
+    """Django's admin sign-in, on the same 10 tries per 5 minutes as the site login."""
+    if request.method == "POST":
+        allowed, _ = check_rate_limit(request, "login", limit=10, window=300)
+        if not allowed:
+            return HttpResponse(
+                "Too many login attempts. Please try again in a few minutes.",
+                status=429,
+                content_type="text/plain",
+            )
+        increment_rate_limit(request, "login", window=300)
+    return admin.site.login(request)
 
 
 @require_http_methods(["POST"])

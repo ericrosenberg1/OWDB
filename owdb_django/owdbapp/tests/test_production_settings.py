@@ -66,6 +66,8 @@ def settings_under_app_env(app_env, names):
         # A blank DSN makes sentry_sdk.init() a no-op. Without it the child would
         # fall back to the hardcoded production DSN in settings.py.
         "SENTRY_DSN": "",
+        # settings.py refuses to load in production without a private key.
+        "APP_SECRET_KEY": "a-private-key-for-this-test-only",
     }
     result = subprocess.run(
         [sys.executable, "-c", _PROBE, json.dumps(list(names))],

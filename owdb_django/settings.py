@@ -3,6 +3,8 @@ import os
 import sys
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load .env (project-root) into os.environ for local dev. In docker-compose
@@ -18,11 +20,21 @@ except ImportError:
 # Core Settings
 # =============================================================================
 
-SECRET_KEY = os.getenv("APP_SECRET_KEY", "django-insecure-development-key-change-in-production")
-
-# Toggle debug via APP_ENV; defaults to True unless APP_ENV=production
+# Toggle debug via APP_ENV; defaults to True unless APP_ENV=production. The Docker image
+# sets APP_ENV=production, so a container that loses its env file stays in production mode.
 APP_ENV = os.getenv("APP_ENV", "development")
 DEBUG = APP_ENV != "production"
+
+# Anyone can read these keys in the public repo, so only local work may run on one. We stop
+# here and not only in checks.py, because Gunicorn never runs Django's system checks.
+_DEV_SECRET_KEY = "django-insecure-development-key-change-in-production"
+_PUBLIC_SECRET_KEYS = {_DEV_SECRET_KEY, "your-super-secret-key-change-in-production"}
+SECRET_KEY = os.getenv("APP_SECRET_KEY") or _DEV_SECRET_KEY
+if SECRET_KEY in _PUBLIC_SECRET_KEYS and APP_ENV not in {"development", "test"}:
+    raise ImproperlyConfigured(
+        "APP_SECRET_KEY is missing or public. Set APP_SECRET_KEY to a unique random value, "
+        "or set APP_ENV=development for local work."
+    )
 
 ALLOWED_HOSTS = [
     "wrestlingdb.org",
